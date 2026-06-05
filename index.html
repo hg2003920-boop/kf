@@ -1,0 +1,642 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>何干 - 大模型应用开发工程师</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #12121a;
+    --card: #161622;
+    --border: #252540;
+    --text: #e0e0e8;
+    --text2: #9090a8;
+    --accent: #6c5ce7;
+    --accent2: #a29bfe;
+    --accent-glow: rgba(108,92,231,0.3);
+    --green: #00cec9;
+    --orange: #fdcb6e;
+    --pink: #fd79a8;
+    --radius: 16px;
+    --transition: 0.3s cubic-bezier(0.4,0,0.2,1);
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* ---- Background ---- */
+  .bg-grid {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background-image: 
+      linear-gradient(rgba(108,92,231,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(108,92,231,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+  }
+  .bg-glow {
+    position: fixed; z-index: 0; pointer-events: none;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    filter: blur(180px);
+    opacity: 0.15;
+  }
+  .bg-glow.top { top: -200px; right: -100px; background: var(--accent); }
+  .bg-glow.bottom { bottom: -200px; left: -100px; background: var(--green); }
+
+  /* ---- Canvas Particles ---- */
+  #particles {
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    opacity: 0.4;
+  }
+
+  /* ---- Layout ---- */
+  .container {
+    max-width: 960px; margin: 0 auto; padding: 0 32px; position: relative; z-index: 1;
+  }
+  section { padding: 80px 0; }
+
+  /* ---- Nav ---- */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(10,10,15,0.75);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+  }
+  nav .nav-inner {
+    max-width: 960px; margin: 0 auto;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 56px;
+  }
+  nav .logo {
+    font-weight: 800; font-size: 18px;
+    background: linear-gradient(135deg, var(--accent2), var(--green));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.5px;
+  }
+  nav .nav-links { display: flex; gap: 28px; list-style: none; }
+  nav .nav-links a {
+    color: var(--text2); text-decoration: none; font-size: 14px; font-weight: 500;
+    transition: var(--transition); position: relative;
+  }
+  nav .nav-links a:hover, nav .nav-links a.active { color: var(--text); }
+  nav .nav-links a::after {
+    content: ""; position: absolute; bottom: -4px; left: 0; right: 0;
+    height: 2px; background: var(--accent); transform: scaleX(0);
+    transition: transform var(--transition);
+  }
+  nav .nav-links a:hover::after, nav .nav-links a.active::after { transform: scaleX(1); }
+
+  /* ---- Hero ---- */
+  #hero { padding-top: 160px; padding-bottom: 80px; text-align: center; }
+  .hero-avatar {
+    width: 100px; height: 100px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--green));
+    display: flex; align-items: center; justify-content: center;
+    margin: 0 auto 28px;
+    font-size: 40px; font-weight: 700; color: #fff;
+    box-shadow: 0 0 60px var(--accent-glow);
+    animation: float 3s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  .hero-name {
+    font-size: 52px; font-weight: 800; letter-spacing: -1px; margin-bottom: 8px;
+  }
+  .hero-name .accent {
+    background: linear-gradient(135deg, var(--accent2), var(--pink));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .hero-title {
+    font-size: 20px; color: var(--text2); margin-bottom: 20px; font-weight: 400;
+    min-height: 28px;
+  }
+  .hero-title .cursor {
+    display: inline-block; width: 2px; height: 20px; background: var(--accent2);
+    margin-left: 2px; vertical-align: text-bottom; animation: blink 1s step-end infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .hero-contact {
+    display: flex; justify-content: center; gap: 24px; flex-wrap: wrap; margin-bottom: 32px;
+  }
+  .hero-contact span {
+    display: flex; align-items: center; gap: 6px;
+    color: var(--text2); font-size: 14px;
+  }
+  .hero-contact .icon { font-size: 16px; }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(108,92,231,0.12); border: 1px solid rgba(108,92,231,0.25);
+    border-radius: 20px; padding: 6px 16px; font-size: 13px; color: var(--accent2);
+  }
+  .hero-scroll {
+    margin-top: 56px; color: var(--text2); font-size: 13px;
+    animation: bounce 2s infinite; cursor: pointer;
+  }
+  @keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(8px); }
+  }
+
+  /* ---- Section Headers ---- */
+  .section-label {
+    font-size: 12px; text-transform: uppercase; letter-spacing: 2px;
+    color: var(--accent2); margin-bottom: 12px; font-weight: 600;
+  }
+  .section-title {
+    font-size: 36px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 20px;
+  }
+  .section-desc { color: var(--text2); max-width: 560px; margin-bottom: 48px; font-size: 15px; }
+
+  /* ---- Skills ---- */
+  .skill-group { margin-bottom: 32px; }
+  .skill-group-name {
+    font-size: 14px; font-weight: 600; color: var(--text2);
+    margin-bottom: 14px; letter-spacing: 0.5px;
+  }
+  .skill-tags { display: flex; flex-wrap: wrap; gap: 10px; }
+  .skill-tag {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 16px; font-size: 13px;
+    color: var(--text); transition: var(--transition); cursor: default;
+  }
+  .skill-tag:hover {
+    border-color: var(--accent); background: rgba(108,92,231,0.08);
+    transform: translateY(-2px); box-shadow: 0 4px 20px var(--accent-glow);
+  }
+  .skill-tag.highlight { border-color: var(--accent); background: rgba(108,92,231,0.1); color: var(--accent2); }
+
+  /* ---- Projects ---- */
+  .project-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 32px; margin-bottom: 24px;
+    transition: var(--transition); cursor: default;
+    position: relative; overflow: hidden;
+  }
+  .project-card::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), var(--green), var(--orange));
+    transform: scaleX(0); transition: transform 0.5s ease;
+  }
+  .project-card:hover::before { transform: scaleX(1); }
+  .project-card:hover {
+    border-color: var(--accent); transform: translateY(-4px);
+    box-shadow: 0 8px 40px rgba(108,92,231,0.1);
+  }
+  .project-card .card-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 12px; flex-wrap: wrap; gap: 12px;
+  }
+  .project-card .card-title { font-size: 20px; font-weight: 700; }
+  .project-card .card-badge {
+    font-size: 11px; padding: 4px 12px; border-radius: 12px;
+    background: rgba(108,92,231,0.12); color: var(--accent2);
+    white-space: nowrap;
+  }
+  .project-card .card-desc {
+    color: var(--text2); font-size: 14px; margin-bottom: 8px;
+    line-height: 1.6;
+  }
+  .project-card .card-objective {
+    color: var(--orange); font-size: 14px; margin-bottom: 16px;
+    line-height: 1.6;
+  }
+  .project-card .card-tech {
+    display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;
+  }
+  .project-card .card-tech span {
+    font-size: 11px; background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 6px; padding: 4px 10px; color: var(--text2);
+  }
+  .project-card .card-link {
+    display: inline-flex; align-items: center; gap: 6px;
+    color: var(--accent2); text-decoration: none; font-size: 14px;
+    font-weight: 500; transition: var(--transition);
+  }
+  .project-card .card-link:hover { color: var(--text); gap: 10px; }
+
+  /* ---- Strengths ---- */
+  .strength-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .strength-item {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px 24px;
+    transition: var(--transition);
+  }
+  .strength-item:hover { border-color: var(--accent); transform: translateY(-2px); }
+  .strength-item .strength-icon { font-size: 32px; margin-bottom: 14px; display: block; }
+  .strength-item h4 { font-size: 15px; margin-bottom: 6px; font-weight: 600; }
+  .strength-item p { color: var(--text2); font-size: 13px; line-height: 1.6; }
+
+  /* ---- Contact ---- */
+  #contact { text-align: center; }
+  .contact-links { display: flex; justify-content: center; gap: 32px; flex-wrap: wrap; }
+  .contact-link {
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    color: var(--text2); text-decoration: none; transition: var(--transition);
+    padding: 28px 36px; border-radius: var(--radius);
+    background: var(--card); border: 1px solid var(--border);
+  }
+  .contact-link:hover { border-color: var(--accent); color: var(--text); transform: translateY(-4px); }
+  .contact-link .c-icon { font-size: 28px; }
+
+  /* ---- Footer ---- */
+  footer {
+    border-top: 1px solid var(--border); padding: 32px 0;
+    text-align: center; color: var(--text2); font-size: 13px;
+  }
+
+  /* ---- Animations ---- */
+  .fade-in {
+    opacity: 0; transform: translateY(30px);
+    animation: fadeIn 0.8s ease forwards;
+  }
+  @keyframes fadeIn {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .delay-1 { animation-delay: 0.1s; }
+  .delay-2 { animation-delay: 0.2s; }
+  .delay-3 { animation-delay: 0.3s; }
+  .delay-4 { animation-delay: 0.4s; }
+
+  .reveal {
+    opacity: 0; transform: translateY(30px);
+    transition: opacity 0.6s ease, transform 0.6s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+
+  /* ---- Responsive ---- */
+  @media (max-width: 768px) {
+    .hero-name { font-size: 36px; }
+    .section-title { font-size: 28px; }
+    .strength-list { grid-template-columns: 1fr; }
+    .contact-links { flex-direction: column; align-items: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-glow top"></div>
+<div class="bg-glow bottom"></div>
+<canvas id="particles"></canvas>
+
+<nav id="navbar">
+  <div class="nav-inner">
+    <div class="logo">HG</div>
+    <ul class="nav-links">
+      <li><a href="#hero" class="active">首页</a></li>
+      <li><a href="#skills">技能</a></li>
+      <li><a href="#projects">项目</a></li>
+      <li><a href="#strengths">优势</a></li>
+      <li><a href="#contact">联系</a></li>
+    </ul>
+  </div>
+</nav>
+
+<section id="hero" class="container">
+  <div class="hero-avatar fade-in">HG</div>
+  <h1 class="hero-name fade-in delay-1"><span class="accent">何干</span></h1>
+  <p class="hero-title fade-in delay-2">
+    <span id="typewriter"></span><span class="cursor"></span>
+  </p>
+  <div class="hero-contact fade-in delay-3">
+    <span><span class="icon">📧</span> hg9_20@163.com</span>
+    <span><span class="icon">📱</span> 19394264434</span>
+    <span><span class="icon">🎓</span> 兰州工业学院 · 本科（人工智能）</span>
+  </div>
+  <div class="fade-in delay-4">
+    <span class="hero-badge">🟢 求职中 · 可立即到岗</span>
+  </div>
+  <div class="hero-scroll" onclick="document.getElementById('skills').scrollIntoView()">↓ 了解更多</div>
+</section>
+
+<section id="skills" class="container">
+  <div class="reveal">
+    <div class="section-label">Skills</div>
+    <h2 class="section-title">技术能力</h2>
+    <p class="section-desc">专注于大模型应用开发与 Python 后端，具备 RAG、Agent 及容器化部署的全流程工程化能力。</p>
+  </div>
+
+  <div class="reveal">
+    <div class="skill-group">
+      <div class="skill-group-name">🤖 大模型应用开发</div>
+      <div class="skill-tags">
+        <span class="skill-tag highlight">LangChain</span>
+        <span class="skill-tag highlight">LangGraph</span>
+        <span class="skill-tag">Prompt Engineering</span>
+        <span class="skill-tag">Tool Calling</span>
+        <span class="skill-tag">Agent 工作流</span>
+        <span class="skill-tag">RAG 系统构建</span>
+        <span class="skill-tag">Embedding</span>
+        <span class="skill-tag">向量检索</span>
+        <span class="skill-tag">Rerank</span>
+        <span class="skill-tag">Chroma</span>
+        <span class="skill-tag">Milvus</span>
+        <span class="skill-tag">Neo4j</span>
+        <span class="skill-tag">GraphRAG</span>
+        <span class="skill-tag">OpenAI API</span>
+        <span class="skill-tag">DeepSeek</span>
+        <span class="skill-tag">Qwen</span>
+        <span class="skill-tag">Ollama</span>
+        <span class="skill-tag">LoRA / QLoRA</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="reveal">
+    <div class="skill-group">
+      <div class="skill-group-name">⚙️ 后端开发与部署</div>
+      <div class="skill-tags">
+        <span class="skill-tag highlight">Python</span>
+        <span class="skill-tag highlight">FastAPI</span>
+        <span class="skill-tag">Flask</span>
+        <span class="skill-tag">RESTful API</span>
+        <span class="skill-tag">MySQL</span>
+        <span class="skill-tag">Redis</span>
+        <span class="skill-tag highlight">Docker</span>
+        <span class="skill-tag">Docker Compose</span>
+        <span class="skill-tag">Linux</span>
+        <span class="skill-tag">Shell</span>
+        <span class="skill-tag">Git</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="reveal">
+    <div class="skill-group">
+      <div class="skill-group-name">🛠️ AI 开发工具</div>
+      <div class="skill-tags">
+        <span class="skill-tag highlight">Cursor</span>
+        <span class="skill-tag highlight">OpenAI Codex</span>
+        <span class="skill-tag">Claude</span>
+        <span class="skill-tag">Coze</span>
+        <span class="skill-tag">Dify</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="projects" class="container">
+  <div class="reveal">
+    <div class="section-label">Projects</div>
+    <h2 class="section-title">项目经历</h2>
+    <p class="section-desc">以下项目展示了大模型应用开发、知识图谱构建及 Agent 系统设计的完整能力。</p>
+  </div>
+
+  <div class="reveal">
+    <div class="project-card">
+      <div class="card-header">
+        <h3 class="card-title">基于 RAG 与 LLM 的智能影视推荐问答系统</h3>
+        <span class="card-badge">推荐系统</span>
+      </div>
+      <p class="card-objective">🎯 面向电影场景的智能问答与推荐系统，解决传统推荐系统语义理解不足和模型幻觉问题</p>
+      <p class="card-desc">基于 Neo4j 构建影视知识图谱，结合 LangChain + Chroma 向量数据库，实现混合检索 + RAG 增强。接入本地大模型（text2vec Embedding），支持个性化推荐与幻觉降低。使用 FastAPI 开发服务接口 + Docker 部署，可本地一键启动运行。</p>
+      <div class="card-tech">
+        <span>Neo4j</span><span>LangChain</span><span>Chroma</span><span>RAG</span>
+        <span>text2vec</span><span>FastAPI</span><span>Docker</span>
+      </div>
+      <a class="card-link" href="https://github.com/hg2003920-boop/movies_kg_qa.git" target="_blank" rel="noopener">🔗 GitHub →</a>
+    </div>
+  </div>
+
+  <div class="reveal">
+    <div class="project-card">
+      <div class="card-header">
+        <h3 class="card-title">电商智能体 (Agent) 对话系统</h3>
+        <span class="card-badge">智能客服</span>
+      </div>
+      <p class="card-objective">🎯 面向电商场景的任务型对话系统，提供高可控、低幻觉的智能客服解决方案</p>
+      <p class="card-desc">基于 LangChain + LangGraph 搭建多 Agent 协作框架，实现意图识别 → 状态追踪 → RAG 检索 → 动作执行 → 回复生成的完整闭环。集成 Neo4j + MySQL/Redis，实现混合 RAG 与对话状态管理，提升回答准确度。使用 FastAPI 封装接口 + Docker 部署。</p>
+      <div class="card-tech">
+        <span>LangGraph</span><span>LangChain</span><span>Neo4j</span><span>MySQL</span>
+        <span>Redis</span><span>FastAPI</span><span>Docker</span><span>多 Agent</span>
+      </div>
+      <a class="card-link" href="https://github.com/hg2003920-boop/kf.git" target="_blank" rel="noopener">🔗 GitHub →</a>
+    </div>
+  </div>
+</section>
+
+<section id="strengths" class="container">
+  <div class="reveal">
+    <div class="section-label">Strengths</div>
+    <h2 class="section-title">个人优势</h2>
+  </div>
+  <div class="strength-list">
+    <div class="strength-item reveal">
+      <span class="strength-icon">🧠</span>
+      <h4>大模型应用落地能力强</h4>
+      <p>熟悉 LLM API 接入、Prompt Engineering、RAG 与 Agent 全流程开发，可快速将技术结合业务场景落地。</p>
+    </div>
+    <div class="strength-item reveal">
+      <span class="strength-icon">🔧</span>
+      <h4>工程化能力突出</h4>
+      <p>熟练 Docker、Linux、Git、Redis 等工具，可独立完成项目从开发到容器化部署的全流程。</p>
+    </div>
+    <div class="strength-item reveal">
+      <span class="strength-icon">🐍</span>
+      <h4>Python 后端开发扎实</h4>
+      <p>熟悉 FastAPI、Flask 等框架，具备接口设计与系统联调经验，代码规范、结构清晰。</p>
+    </div>
+    <div class="strength-item reveal">
+      <span class="strength-icon">🤖</span>
+      <h4>AI 辅助开发效率高</h4>
+      <p>熟练使用 Cursor、OpenAI Codex、Claude 等 AI 编程智能体，显著提升代码生成、重构与调试效率。</p>
+    </div>
+  </div>
+</section>
+
+<section id="contact" class="container">
+  <div class="reveal">
+    <div class="section-label">Contact</div>
+    <h2 class="section-title">联系方式</h2>
+    <p class="section-desc" style="margin:0 auto 40px">期待与您交流，欢迎通过以下方式联系我。</p>
+  </div>
+  <div class="reveal">
+    <div class="contact-links">
+      <a class="contact-link" href="mailto:hg9_20@163.com">
+        <span class="c-icon">📧</span>
+        <span style="font-weight:600">hg9_20@163.com</span>
+        <span style="font-size:12px;color:var(--text2)">发送邮件</span>
+      </a>
+      <a class="contact-link" href="tel:19394264434">
+        <span class="c-icon">📱</span>
+        <span style="font-weight:600">19394264434</span>
+        <span style="font-size:12px;color:var(--text2)">拨打电话</span>
+      </a>
+      <a class="contact-link" href="https://github.com/hg2003920-boop" target="_blank" rel="noopener">
+        <span class="c-icon">🐙</span>
+        <span style="font-weight:600">GitHub</span>
+        <span style="font-size:12px;color:var(--text2)">查看开源项目</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>© 2025 何干 · 大模型应用开发工程师 · Built with <span style="color:var(--pink)">❤</span> using Codex</p>
+</footer>
+
+<script>
+  // ---- Typewriter Effect ----
+  (function() {
+    const texts = [
+      "大模型应用开发工程师",
+      "LLM 应用工程师（Python 后端）",
+      "Agent 工作流设计者",
+      "RAG 系统构建者",
+      "热爱 AI 技术的开发者"
+    ];
+    let textIdx = 0, charIdx = 0, isDeleting = false;
+    const el = document.getElementById("typewriter");
+    const typeSpeed = 80, deleteSpeed = 40, pauseTime = 2000;
+
+    function tick() {
+      const current = texts[textIdx];
+      if (isDeleting) {
+        el.textContent = current.substring(0, charIdx - 1);
+        charIdx--;
+      } else {
+        el.textContent = current.substring(0, charIdx + 1);
+        charIdx++;
+      }
+
+      let delay = isDeleting ? deleteSpeed : typeSpeed;
+      if (!isDeleting && charIdx === current.length) {
+        delay = pauseTime;
+        isDeleting = true;
+      } else if (isDeleting && charIdx === 0) {
+        isDeleting = false;
+        textIdx = (textIdx + 1) % texts.length;
+        delay = 300;
+      }
+      setTimeout(tick, delay);
+    }
+    tick();
+  })();
+
+  // ---- Particle Background ----
+  (function() {
+    const canvas = document.getElementById("particles");
+    const ctx = canvas.getContext("2d");
+    let particles = [];
+    const maxParticles = 50;
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resize();
+    window.addEventListener("resize", resize);
+
+    class Particle {
+      constructor() {
+        this.reset();
+      }
+      reset() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.size = Math.random() * 2 + 0.5;
+        this.speedX = (Math.random() - 0.5) * 0.3;
+        this.speedY = (Math.random() - 0.5) * 0.3;
+        this.opacity = Math.random() * 0.5 + 0.1;
+      }
+      update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        if (this.x < 0 || this.x > canvas.width) this.speedX *= -1;
+        if (this.y < 0 || this.y > canvas.height) this.speedY *= -1;
+      }
+      draw() {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(162,155,254,${this.opacity})`;
+        ctx.fill();
+      }
+    }
+
+    for (let i = 0; i < maxParticles; i++) {
+      particles.push(new Particle());
+    }
+
+    // Draw connecting lines
+    function drawLines() {
+      for (let i = 0; i < particles.length; i++) {
+        for (let j = i + 1; j < particles.length; j++) {
+          const dx = particles[i].x - particles[j].x;
+          const dy = particles[i].y - particles[j].y;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          if (dist < 120) {
+            ctx.beginPath();
+            ctx.moveTo(particles[i].x, particles[i].y);
+            ctx.lineTo(particles[j].x, particles[j].y);
+            ctx.strokeStyle = `rgba(108,92,231,${0.06 * (1 - dist / 120)})`;
+            ctx.stroke();
+          }
+        }
+      }
+    }
+
+    function animate() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach(p => { p.update(); p.draw(); });
+      drawLines();
+      requestAnimationFrame(animate);
+    }
+    animate();
+  })();
+
+  // ---- Scroll Reveal ----
+  (function() {
+    const reveals = document.querySelectorAll(".reveal");
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("visible");
+        }
+      });
+    }, { threshold: 0.15, rootMargin: "0px 0px -40px 0px" });
+
+    reveals.forEach(el => observer.observe(el));
+    // Trigger visible for elements already in view on load
+    window.addEventListener("load", () => {
+      reveals.forEach(el => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight) el.classList.add("visible");
+      });
+    });
+  })();
+
+  // ---- Active Nav Link on Scroll ----
+  (function() {
+    const sections = document.querySelectorAll("section[id]");
+    const navLinks = document.querySelectorAll(".nav-links a");
+    window.addEventListener("scroll", () => {
+      let current = "";
+      sections.forEach(section => {
+        const top = section.offsetTop - 80;
+        if (window.scrollY >= top) current = section.getAttribute("id");
+      });
+      navLinks.forEach(link => {
+        link.classList.remove("active");
+        if (link.getAttribute("href") === "#" + current) link.classList.add("active");
+      });
+    });
+  })();
+</script>
+</body>
+</html>
